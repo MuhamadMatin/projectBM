@@ -21,7 +21,7 @@ function getSegments(item: SampleMatchItem): HighlightSegments {
 }
 
 function formatRank(rank: number): string {
-  return `#${String(rank).padStart(3, "0")}`;
+  return `${String(rank).padStart(3, "0")}`;
 }
 </script>
 
