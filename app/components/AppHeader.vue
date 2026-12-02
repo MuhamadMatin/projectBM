@@ -2,7 +2,7 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { useTheme } from "~/composables/useTheme";
 
-type NavSectionId = "home" | "simulasi" | "hasil" | "algoritma";
+type NavSectionId = "home" | "simulasi" | "hasil" | "visualisasi" | "algoritma";
 
 interface NavItem {
   id: NavSectionId;
@@ -14,6 +14,7 @@ const NAV_ITEMS: NavItem[] = [
   { id: "home", label: "Beranda", to: "#home" },
   { id: "simulasi", label: "Simulasi", to: "#simulasi" },
   { id: "hasil", label: "Hasil & Grafik", to: "#hasil" },
+  { id: "visualisasi", label: "Visualisasi", to: "#visualisasi" },
   { id: "algoritma", label: "Algoritma", to: "#algoritma" },
 ];
 
@@ -55,8 +56,11 @@ function updateActiveSectionOnScroll(): void {
 
   for (const item of NAV_ITEMS) {
     const el = document.getElementById(item.id);
-    if (el && el.offsetTop <= scrollOffset) {
-      current = item.id;
+    if (el) {
+      const top = el.getBoundingClientRect().top + window.scrollY;
+      if (top <= scrollOffset) {
+        current = item.id;
+      }
     }
   }
 

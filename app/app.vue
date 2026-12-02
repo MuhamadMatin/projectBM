@@ -136,8 +136,10 @@ onMounted(() => {
         />
 
         <ResultsSection
+          :config="config"
           :results="results"
           :latest-row="latestRow"
+          :samples="sampleMatches"
           @repeat-simulation="handleStartSimulation"
           @export-csv="exportCsv"
         />

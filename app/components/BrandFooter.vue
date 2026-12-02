@@ -36,7 +36,7 @@
       </span>
     </span>
     <img
-      class="w-[4%] h-[0.4%] md:w-[3%] md:h-[0.75%] lg:w-[2%] lg:h-[0.75%] absolute bottom-0 right-0"
+      class="w-[4%] max-h-[0.25%] md:w-[3%] md:max-h-[0.45%] lg:w-[2%] lg:max-h-[0.65%] absolute bottom-0 right-0"
       src="/video/chip-unscreen.gif"
       alt="cip"
     />
