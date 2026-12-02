@@ -30,6 +30,7 @@ Aplikasi ini dirancang **100% Frontend-Only** (tanpa backend, server API, maupun
 - **Streaming JSON di Web Worker** — file `amazon_products.json` (`1.426.337` baris utuh, ~`208 MB`) dibaca secara _streaming_ (`ReadableStream`) langsung di Web Worker agar antarmuka tetap responsif ($60\text{ FPS}$) tanpa _browser freeze_ serta mendukung pembatalan (_cancel_) kapan saja.
 - **Dukungan 2 Sumber Dataset Kaggle** — dapat menguji pencarian nama merek pada judul produk (**Dataset Produk** beserta filter kategori opsional) maupun pencarian kata kunci pada **Dataset Kategori**.
 - **Grafik, Analisis Otomatis & Ekspor Laporan** — menyajikan grafik garis interaktif (_Linear/Log_), ringkasan analisis otomatis tepat di bawah grafik, tabel perbandingan _running time_, serta ekspor **PNG** dan **CSV** siap lapor.
+- **Visualisasi Cara Kerja Algoritma (_Step-by-Step Visualizer_)** — animasi langkah demi langkah berbasis nilai **ASCII** dengan tampilan **`Bars`** dan **`Array`**, _timeline scrubber_, pelacakan _Call Stack_, serta sorotan baris kode sinkron (**Live Code Highlighter**) yang terhubung otomatis dengan **Panel Kontrol Simulasi**.
 - **Minimalist UI (Light & Dark Mode)** — antarmuka bersih berbasis kelas utilitas bawaan Tailwind CSS dengan desain _Mobile-First_ dan pergantian tema Light/Dark yang sinkron dengan kanvas grafik.
 
 ## Fitur
@@ -54,6 +55,13 @@ Aplikasi ini dirancang **100% Frontend-Only** (tanpa backend, server API, maupun
 - **Mode Ukuran Masukan ($N$)** — pilih **Satuan (Single N)** untuk menguji satu ukuran $N$ secara langsung sekaligus (manual atau preset hingga jumlah maksimal aktual dataset, misal `1.426.337` atau `248`), atau **Otomatis Bertahap (Batch)** untuk membentuk kurva pertumbuhan dalam sekali klik.
 - **Aksi Panel Simulasi** — tombol **Mulai Simulasi**, **Reset Semua Data** (sejajar dengan ukuran & ikon seragam), serta tombol **Batalkan** saat Web Worker sedang berjalan.
 
+### Visualisasi Cara Kerja Algoritma (_Step-by-Step Bars & Array_)
+
+- **Toggle Tampilan `Array | Bars` (Nilai ASCII)** — mode **`Bars`** menampilkan batang vertikal berdasarkan nilai ASCII karakter `T[i]` lengkap dengan pointer `▲s` / `▲j` dan jendela pola `P` yang bergeser; mode **`Array`** menampilkan sel kotak karakter _sliding window_ beserta baris indeks & kode ASCII.
+- **Sinkron Penuh dengan Panel Kontrol Simulasi** — sumber dataset, merek/kata kunci (_quick-pick_ maupun input kustom), skenario (_Average / Best / Worst Case_), opsi _Case-Insensitive_, dan metode (**Iteratif / Rekursif / Keduanya**) langsung memperbarui teks, pola, dan mode visualisasi secara real-time.
+- **Kontrol Pemutaran Ringkas** — _timeline scrubber_ (`0%–100%`), tombol **`Play / Pause`**, **`<` (Prev)**, **`>` (Next)**, **`Reset`**, dan **`Step X / Total`** (tanpa slider _Speed_ dan _Size_).
+- **Live Code Highlighter & Call Stack** — menyorot baris kode aktif pada setiap langkah secara sinkron (1 kolom untuk _Iteratif_ atau _Rekursif_, dan **2 kolom berdampingan** saat memilih _Keduanya_) disertai indikator _Call Stack Frame_ aktif untuk rekursi.
+
 ### Visualisasi Grafik, Analisis & Ekspor Laporan
 
 - **Grafik _Running Time_ (Chart.js)** — membedakan kurva **Iteratif** (garis solid) dan **Rekursif** (garis putus-putus) ramah buta warna, mendukung tampilan 1 titik terpusat untuk mode _Single N_, _toggle_ skala `Linear / Log`, dan _hover tooltip_ presisi.
@@ -71,16 +79,17 @@ Aplikasi ini dirancang **100% Frontend-Only** (tanpa backend, server API, maupun
 
 ## Tech Stack
 
-| Layer                             | Teknologi                                          | Package / Implementasi            |
-| --------------------------------- | -------------------------------------------------- | --------------------------------- |
-| Framework                         | Nuxt 4 (Vue 3 SPA)                                 | `nuxt`, `vue`, `vue-router`       |
-| Styling                           | Tailwind CSS (Utility-First + `darkMode: 'class'`) | `@nuxtjs/tailwindcss`             |
-| Visualisasi Grafik                | Chart.js v4                                        | `chart.js`                        |
-| Ikon                              | Nuxt Icon & Inline SVG                             | `@nuxt/icon`                      |
-| Eksekusi Paralel                  | Web Worker API + `ReadableStream`                  | `app/workers/benchmark.worker.ts` |
-| Pengukuran Waktu                  | High-Resolution Time API                           | `performance.now()`               |
-| Konversi Excel $\rightarrow$ JSON | Node.js RFC 4180 Streaming Parser                  | `scripts/excel-to-json.mjs`       |
-| Bahasa                            | TypeScript (Strict)                                | `tsconfig.json`                   |
+| Layer                             | Teknologi                                          | Package / Implementasi                 |
+| --------------------------------- | -------------------------------------------------- | -------------------------------------- |
+| Framework                         | Nuxt 4 (Vue 3 SPA)                                 | `nuxt`, `vue`, `vue-router`            |
+| Styling                           | Tailwind CSS (Utility-First + `darkMode: 'class'`) | `@nuxtjs/tailwindcss`                  |
+| Visualisasi Grafik                | Chart.js v4                                        | `chart.js`                             |
+| Visualisasi Algoritma             | Step-by-Step Trace Visualizer (`Bars` / `Array`)   | `app/composables/useAlgorithmTrace.ts` |
+| Ikon                              | Nuxt Icon & Inline SVG                             | `@nuxt/icon`                           |
+| Eksekusi Paralel                  | Web Worker API + `ReadableStream`                  | `app/workers/benchmark.worker.ts`      |
+| Pengukuran Waktu                  | High-Resolution Time API                           | `performance.now()`                    |
+| Konversi Excel $\rightarrow$ JSON | Node.js RFC 4180 Streaming Parser                  | `scripts/excel-to-json.mjs`            |
+| Bahasa                            | TypeScript (Strict)                                | `tsconfig.json`                        |
 
 ## Struktur Direktori
 
@@ -92,17 +101,19 @@ projectAka/
 │   │   ├── naiveIterative.ts                # Naive String Matching Iteratif + ekstraktor sampel
 │   │   └── naiveRecursive.ts                # Naive String Matching Rekursif (Divide & Conquer)
 │   ├── components/
-│   │   ├── AppHeader.vue                    # Sticky navbar (<NuxtLink>), indikator dataset & toggle Light/Dark
+│   │   ├── AppHeader.vue                    # Sticky navbar (<NuxtLink>), scroll-spy, indikator dataset & toggle Light/Dark
 │   │   ├── HeroSection.vue                  # Hero editorial + paragraf studi kasus & SVG grid arsitektural
 │   │   ├── SpecStripSection.vue             # Strip 4 metrik spesifikasi dataset & O(n·m)
 │   │   ├── SimulationPanel.vue              # Workbench 3 langkah, tombol Mulai/Reset/Batalkan & progress bar
-│   │   ├── ResultsSection.vue               # Strip 4 metrik, grafik, penjelasan analisis & bar aksi ulang
+│   │   ├── ResultsSection.vue               # Strip 4 metrik, grafik, analisis, visualizer, tabel & bar aksi ulang
 │   │   ├── RuntimeChart.vue                 # Grafik garis Chart.js (Linear/Log, Single/Batch & Export PNG)
+│   │   ├── AlgorithmVisualizer.vue          # Step-by-Step Visualizer (Bars/Array ASCII, Playback & Live Code)
 │   │   ├── BenchmarkTable.vue               # Tabel perbandingan 9 kolom + Export CSV
 │   │   ├── SampleMatchesList.vue            # Daftar verifikasi sampel cocok (highlight substring)
 │   │   ├── AlgorithmDocsSection.vue         # Dokumentasi pseudocode 2 kolom (Iteratif vs Rekursif)
 │   │   └── BrandFooter.vue                  # Penutup wordmark projectBM + easter egg bubble chat
 │   ├── composables/
+│   │   ├── useAlgorithmTrace.ts             # Generator execution trace Iteratif/Rekursif/Keduanya (terpisah dari benchmark)
 │   │   ├── useDataset.ts                    # Pemuatan metadata kategori & ringkasan jumlah produk
 │   │   ├── useSimulation.ts                 # State simulasi, komunikasi Web Worker, reset & Export CSV
 │   │   └── useTheme.ts                      # Manajemen tema Light/Dark + localStorage
@@ -273,6 +284,7 @@ Buka Halaman Utama (#home)
                                                             ├── Ringkasan 4 Metrik & Status Validasi
                                                             ├── Grafik Running Time (Linear/Log + Export PNG)
                                                             ├── Penjelasan Analisis Otomatis di Bawah Grafik
+                                                             ├── Visualisasi Cara Kerja (#visualisasi: Bars/Array ASCII + Live Code)
                                                             ├── Tabel Perbandingan Running Time (+ Export CSV)
                                                             └── Sampel Highlight Substring & Pseudocode (#algoritma)
 ```
@@ -321,5 +333,6 @@ countRangeDivideAndConquer(texts, pattern, left, right)  --> Kedalaman stack O(l
 - **100% Frontend-Only & Tanpa Backend** — tidak ada pemanggilan API eksternal, database, atau _environment variable_ rahasia.
 - **Konversi Excel $\rightarrow$ JSON Utuh (`scripts/excel-to-json.mjs`)** — menggunakan _RFC 4180 streaming parser_ sehingga seluruh baris dan karakter (termasuk koma di dalam kutip dan karakter khusus) dipertahankan 100% identik tanpa pemotongan.
 - **Dark Mode Berbasis Kelas** — diaktifkan melalui `tailwindcss.config.darkMode = 'class'` di `nuxt.config.ts` dan dikelola oleh `useTheme.ts` sehingga kanvas Chart.js ikut berganti palet secara real-time.
+- **Isolasi Visualizer dari Benchmark** — pembangkitan jejak langkah visualisasi di `app/composables/useAlgorithmTrace.ts` berjalan terpisah dari `app/workers/benchmark.worker.ts` pada cuplikan teks pendek ($\le 48$ karakter) agar akurasi pengukuran _running time_ benchmark tetap terjaga.
 - **Isolasi Grafik Antar Mode** — berpindah antara mode **Single N** dan **Batch**, mengganti sumber dataset (**Produk** $\leftrightarrow$ **Kategori**), atau mengubah filter/skenario otomatis membersihkan riwayat grafik sebelumnya agar skala sumbu $X$ dan $Y$ tetap akurat.
 - **Catatan Ukuran Aset Sebelum Deploy Statis** — berkas mentah `public/excel/amazon_products.csv` (~`358 MB`) sebaiknya tidak disertakan pada _static deploy_ (Vercel/Netlify) maupun GitHub, karena batas ukuran file GitHub adalah `100 MB` dan aplikasi hanya membutuhkan berkas hasil konversi di `public/data/`.
