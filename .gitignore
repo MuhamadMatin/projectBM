@@ -26,7 +26,12 @@ logs
 # Agents
 Agents.md
 
-# file excel
+# Files excel & data
 public/data
 public/excel
 public/*.csv
+
+# Development files
+prd.md
+flow.md
+design.md
