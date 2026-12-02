@@ -1,12 +1,15 @@
 <script setup lang="ts">
 import { computed } from "vue";
+import AlgorithmVisualizer from "~/components/AlgorithmVisualizer.vue";
 import BenchmarkTable from "~/components/BenchmarkTable.vue";
 import RuntimeChart from "~/components/RuntimeChart.vue";
-import type { BenchmarkRow } from "~/types/benchmark";
+import type { BenchmarkRow, SampleMatchItem, SimulationConfig } from "~/types/benchmark";
 
 const props = defineProps<{
+  config: SimulationConfig;
   results: BenchmarkRow[];
   latestRow: BenchmarkRow | null;
+  samples: SampleMatchItem[];
 }>();
 
 const emit = defineEmits<{
@@ -271,6 +274,13 @@ function scrollToSimulation(): void {
           </div>
         </div>
       </div>
+
+      <!-- Visualisasi Cara Kerja Algoritma (Step-by-Step Bars & Array Visualizer) -->
+      <AlgorithmVisualizer
+        :config="props.config"
+        :latest-row="props.latestRow"
+        :samples="props.samples"
+      />
 
       <!-- Komponen Tabel Terpisah -->
       <BenchmarkTable
