@@ -48,6 +48,23 @@ const isPlaying = ref(false);
 
 let playTimer: ReturnType<typeof setInterval> | null = null;
 
+// Pratinjau judul produk & kategori sesuai chip quick-pick di Panel Kontrol Simulasi
+const PRODUCT_PREVIEW_MAP: Record<string, string> = {
+  samsung: "Samsung Galaxy S23 Ultra",
+  apple: "Apple AirPods Pro 2nd Gen",
+  sony: "Sony WH-1000XM5 Headphones",
+  nike: "Nike Air Force 1 Sneakers",
+  logitech: "Logitech MX Master 3S Mouse",
+};
+
+const CATEGORY_PREVIEW_MAP: Record<string, string> = {
+  electronics: "Electronics & Accessories",
+  shoes: "Men's Running Shoes & Gear",
+  toys: "Toys, Games & Puzzles",
+  home: "Home & Kitchen Appliances",
+  books: "Books & Audio Literature",
+};
+
 // Seluruh pengaturan (sumber, kata kunci, metode, skenario, sensitivitas huruf)
 // otomatis mengikuti Panel Kontrol Simulasi
 const activeText = computed<string>(() => {
@@ -55,11 +72,17 @@ const activeText = computed<string>(() => {
     return "AAAAAAAAAAAAAAAAAAAA";
   }
 
+  const rawKeyword = props.config.keyword.trim();
+  const normalizedKey = rawKeyword.toLowerCase();
+
+  // Gunakan sampel nyata dari hasil simulasi hanya jika sumber, skenario, dan kata kuncinya cocok
   const firstSample = props.samples[0];
   if (
     firstSample &&
     props.latestRow &&
-    props.latestRow.source === props.config.source
+    props.latestRow.source === props.config.source &&
+    props.latestRow.scenario === props.config.scenario &&
+    props.latestRow.keyword.toLowerCase() === normalizedKey
   ) {
     return buildVisualizerSnippet(
       firstSample.text,
@@ -69,9 +92,32 @@ const activeText = computed<string>(() => {
     );
   }
 
-  return props.config.source === "products"
-    ? "Samsung Galaxy S23 Ultra"
-    : "Electronics & Accessories";
+  // Untuk Best Case, tampilkan judul/kategori nyata tanpa kata kunci agar berhenti di karakter pertama
+  if (props.config.scenario === "best") {
+    return props.config.source === "products"
+      ? "Wireless Noise Audio Kit"
+      : "Home & Kitchen Appliances";
+  }
+
+  if (props.config.source === "products") {
+    const presetTitle = PRODUCT_PREVIEW_MAP[normalizedKey];
+    if (presetTitle) {
+      return presetTitle;
+    }
+    if (rawKeyword.length > 0) {
+      return `Official ${rawKeyword} Pro Edition`.slice(0, 32).trim();
+    }
+    return "Samsung Galaxy S23 Ultra";
+  }
+
+  const presetCategory = CATEGORY_PREVIEW_MAP[normalizedKey];
+  if (presetCategory) {
+    return presetCategory;
+  }
+  if (rawKeyword.length > 0) {
+    return `${rawKeyword} & Accessories`.slice(0, 32).trim();
+  }
+  return "Electronics & Accessories";
 });
 
 const activePattern = computed<string>(() => {
@@ -706,7 +752,7 @@ onBeforeUnmount(() => {
           min="0"
           :max="totalSteps"
           :value="currentStepIndex"
-          class="w-full h-1.5 bg-zinc-200 dark:bg-zinc-800 rounded-lg cursor-pointer accent-blue-600 dark:accent-blue-400"
+          class="w-full h-1.5 bg-zinc-200 dark:bg-zinc-800 cursor-pointer accent-blue-600 dark:accent-blue-400"
           @input="handleScrubberInput"
         />
         <span
@@ -819,7 +865,7 @@ onBeforeUnmount(() => {
           <span
             class="text-xs font-mono uppercase tracking-wider text-zinc-500 dark:text-zinc-400"
           >
-            CODE · Naive Iterative
+            Iterative
           </span>
           <span
             class="text-xs font-mono text-zinc-400 dark:text-zinc-500 tabular-nums"
@@ -860,7 +906,7 @@ onBeforeUnmount(() => {
           <span
             class="text-xs font-mono uppercase tracking-wider text-blue-600 dark:text-blue-400"
           >
-            CODE · Naive Recursive
+            Recursive
           </span>
           <span
             class="text-xs font-mono text-zinc-400 dark:text-zinc-500 tabular-nums"
