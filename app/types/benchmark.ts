@@ -4,7 +4,7 @@ export type AlgorithmMode = "iterative" | "recursive" | "both";
 
 export type BenchmarkScenario = "average" | "best" | "worst";
 
-export type InputSizeMode = "single" | "batch";
+export type InputSizeMode = "single" | "batch" | "range";
 
 export type ChartScaleMode = "linear" | "log";
 
@@ -77,6 +77,8 @@ export interface SimulationConfig {
   sizeMode: InputSizeMode;
   singleN: number;
   batchSizes: number[];
+  rangeStart: number | null;
+  rangeEnd: number | null;
 }
 
 export interface WorkerInputItem {

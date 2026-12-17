@@ -35,7 +35,7 @@ export function naiveStringMatchIterative(
     for (let s = 0; s <= maxShift; s++) {
       let j = 0;
 
-      // Bandingkan karakter secara manual satu per satu
+      // Bandingkan karakter satu per satu
       while (j < patternLength) {
         operations++;
         if (text[s + j] !== pattern[j]) {
