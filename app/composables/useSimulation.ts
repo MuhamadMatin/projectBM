@@ -17,6 +17,104 @@ const PRODUCT_BATCH_STEPS = [
 ];
 const CATEGORY_BATCH_STEPS = [10, 25, 50, 100, 150, 200];
 
+export interface CustomRangeBounds {
+  start: number;
+  end: number;
+}
+
+const DEFAULT_RANGE_START = 10;
+const DEFAULT_PRODUCT_RANGE_END = 10000;
+const DEFAULT_CATEGORY_RANGE_END = 100;
+const FALLBACK_RANGE_RATIOS = [0.25, 0.5, 0.75] as const;
+
+/**
+ * Mengembalikan batas default Rentang Custom agar selalu memenuhi 1 <= start < end <= maxN saat maxN >= 2.
+ */
+export function getDefaultCustomRange(
+  maxN: number,
+  source: DatasetSource,
+): CustomRangeBounds {
+  const targetEnd =
+    source === "products"
+      ? DEFAULT_PRODUCT_RANGE_END
+      : DEFAULT_CATEGORY_RANGE_END;
+
+  if (maxN <= 0) {
+    return { start: DEFAULT_RANGE_START, end: targetEnd };
+  }
+  if (maxN === 1) {
+    return { start: 1, end: 1 };
+  }
+
+  const end = Math.min(targetEnd, maxN);
+  const start = end > DEFAULT_RANGE_START ? DEFAULT_RANGE_START : 1;
+  return { start, end };
+}
+
+/**
+ * Memvalidasi batas Rentang Custom dengan syarat wajib minimal 2 titik (1 <= start < end <= maxN).
+ */
+export function validateCustomRange(
+  rawStart: number | null,
+  rawEnd: number | null,
+  maxN: number,
+): CustomRangeBounds | string {
+  if (maxN < 2) {
+    return `Dataset aktif hanya memiliki ${maxN.toLocaleString("id-ID")} data. Mode Rentang Custom membutuhkan minimal 2 data.`;
+  }
+  if (rawStart === null || rawEnd === null) {
+    return "Masukkan nilai N Awal dan N Akhir terlebih dahulu.";
+  }
+
+  const start = Math.floor(Number(rawStart));
+  const end = Math.floor(Number(rawEnd));
+
+  if (!Number.isFinite(start) || !Number.isFinite(end)) {
+    return "Nilai N Awal dan N Akhir harus berupa angka bulat yang valid.";
+  }
+  if (start < 1 || end < 1 || start > maxN || end > maxN) {
+    return `N Awal dan N Akhir harus berada di antara 1 hingga ${maxN.toLocaleString("id-ID")}.`;
+  }
+  if (start >= end) {
+    return "N Awal harus lebih kecil dari N Akhir (minimal 2 titik uji).";
+  }
+
+  return { start, end };
+}
+
+/**
+ * Membentuk deret titik N di dalam [start, end] mengikuti tangga preset dataset.
+ * Jika tidak ada titik preset di antaranya, sisipkan titik merata otomatis.
+ */
+export function buildCustomRangeSizes(
+  rawStart: number | null,
+  rawEnd: number | null,
+  maxN: number,
+  source: DatasetSource,
+): number[] {
+  const validated = validateCustomRange(rawStart, rawEnd, maxN);
+  if (typeof validated === "string") {
+    return [];
+  }
+
+  const { start, end } = validated;
+  const base =
+    source === "products" ? PRODUCT_BATCH_STEPS : CATEGORY_BATCH_STEPS;
+  const interior = base.filter((size) => size > start && size < end);
+
+  if (interior.length === 0) {
+    const span = end - start;
+    const interpolated = FALLBACK_RANGE_RATIOS.map((ratio) =>
+      Math.round(start + span * ratio),
+    );
+    return Array.from(new Set([start, ...interpolated, end])).sort(
+      (a, b) => a - b,
+    );
+  }
+
+  return Array.from(new Set([start, ...interior, end])).sort((a, b) => a - b);
+}
+
 /**
  * Membentuk deret Batch N yang selalu diakhiri dengan batas maksimal aktual dataset aktif
  * (misalnya N = 1.426.337 untuk seluruh produk CSV atau N = 248 untuk kategori).
@@ -91,6 +189,8 @@ export function useSimulation() {
     sizeMode: "batch",
     singleN: 1000,
     batchSizes: [...PRODUCT_BATCH_STEPS],
+    rangeStart: DEFAULT_RANGE_START,
+    rangeEnd: DEFAULT_PRODUCT_RANGE_END,
   });
 
   const results = ref<BenchmarkRow[]>([]);
@@ -125,6 +225,29 @@ export function useSimulation() {
 
   const activeBatchSizes = computed<number[]>(() =>
     buildBatchSizes(activeMaxN.value, config.value.source),
+  );
+
+  const activeRangeValidation = computed<CustomRangeBounds | string>(() =>
+    validateCustomRange(
+      config.value.rangeStart,
+      config.value.rangeEnd,
+      activeMaxN.value,
+    ),
+  );
+
+  const activeRangeSizes = computed<number[]>(() =>
+    buildCustomRangeSizes(
+      config.value.rangeStart,
+      config.value.rangeEnd,
+      activeMaxN.value,
+      config.value.source,
+    ),
+  );
+
+  const activeRangeHint = computed<string | null>(() =>
+    typeof activeRangeValidation.value === "string"
+      ? activeRangeValidation.value
+      : null,
   );
 
   const latestRow = computed<BenchmarkRow | null>(() => {
@@ -162,6 +285,34 @@ export function useSimulation() {
       config.value.singleN = Math.min(source === "products" ? 1000 : 100, maxN);
     }
     config.value.batchSizes = buildBatchSizes(maxN, source);
+    const defaultRange = getDefaultCustomRange(maxN, source);
+    config.value.rangeStart = defaultRange.start;
+    config.value.rangeEnd = defaultRange.end;
+  }
+
+  function clampCustomRangeToMax(maxN: number): void {
+    if (maxN < 1) {
+      return;
+    }
+    const endWasClamped =
+      config.value.rangeEnd !== null && config.value.rangeEnd > maxN;
+    if (endWasClamped) {
+      config.value.rangeEnd = maxN;
+    }
+    if (config.value.rangeStart !== null && config.value.rangeStart > maxN) {
+      config.value.rangeStart =
+        maxN > DEFAULT_RANGE_START ? DEFAULT_RANGE_START : 1;
+    } else if (
+      endWasClamped &&
+      config.value.rangeStart !== null &&
+      config.value.rangeEnd !== null &&
+      config.value.rangeStart >= config.value.rangeEnd
+    ) {
+      config.value.rangeStart =
+        config.value.rangeEnd > DEFAULT_RANGE_START
+          ? DEFAULT_RANGE_START
+          : 1;
+    }
   }
 
   function selectCategory(categoryId: number | null): void {
@@ -181,6 +332,7 @@ export function useSimulation() {
       config.value.singleN = maxN;
     }
     config.value.batchSizes = buildBatchSizes(maxN, config.value.source);
+    clampCustomRangeToMax(maxN);
   }
 
   function setScenario(scenario: BenchmarkScenario): void {
@@ -203,6 +355,8 @@ export function useSimulation() {
       config.value.keyword =
         config.value.source === "products" ? "Samsung" : "Electronics";
     }
+
+    clampCustomRangeToMax(activeMaxN.value);
   }
 
   function setMethod(method: AlgorithmMode): void {
@@ -251,6 +405,24 @@ export function useSimulation() {
         return null;
       }
       return [n];
+    }
+
+    if (config.value.sizeMode === "range") {
+      const validated = validateCustomRange(
+        config.value.rangeStart,
+        config.value.rangeEnd,
+        maxN,
+      );
+      if (typeof validated === "string") {
+        validationError.value = validated;
+        return null;
+      }
+      return buildCustomRangeSizes(
+        validated.start,
+        validated.end,
+        maxN,
+        config.value.source,
+      );
     }
 
     const sizes = activeBatchSizes.value.filter((n) => n >= 1 && n <= maxN);
@@ -409,6 +581,7 @@ export function useSimulation() {
     totalMatchesLastRun.value = 0;
     validationError.value = null;
     workerError.value = null;
+    const defaultRange = getDefaultCustomRange(totalProducts.value, "products");
     config.value = {
       source: "products",
       selectedCategoryId: null,
@@ -419,6 +592,8 @@ export function useSimulation() {
       sizeMode: "batch",
       singleN: Math.min(1000, Math.max(totalProducts.value, 1)),
       batchSizes: buildBatchSizes(totalProducts.value, "products"),
+      rangeStart: defaultRange.start,
+      rangeEnd: defaultRange.end,
     };
   }
 
@@ -507,6 +682,8 @@ export function useSimulation() {
     activeMaxN,
     activeSinglePresets,
     activeBatchSizes,
+    activeRangeSizes,
+    activeRangeHint,
     selectSource,
     selectCategory,
     setScenario,

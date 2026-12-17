@@ -39,6 +39,8 @@ const {
   activeMaxN,
   activeSinglePresets,
   activeBatchSizes,
+  activeRangeSizes,
+  activeRangeHint,
   selectSource,
   selectCategory,
   setScenario,
@@ -73,6 +75,14 @@ function handleUpdateCaseInsensitive(value: boolean): void {
 
 function handleUpdateSingleN(value: number): void {
   config.value.singleN = value;
+}
+
+function handleUpdateRangeStart(value: number | null): void {
+  config.value.rangeStart = value;
+}
+
+function handleUpdateRangeEnd(value: number | null): void {
+  config.value.rangeEnd = value;
 }
 
 onMounted(() => {
@@ -116,6 +126,8 @@ onMounted(() => {
           :active-max-n="activeMaxN"
           :active-single-presets="activeSinglePresets"
           :active-batch-sizes="activeBatchSizes"
+          :active-range-sizes="activeRangeSizes"
+          :active-range-hint="activeRangeHint"
           :is-running="isRunning"
           :progress-percent="progressPercent"
           :current-running-n="currentRunningN"
@@ -130,6 +142,8 @@ onMounted(() => {
           @select-scenario="setScenario"
           @select-size-mode="setSizeMode"
           @update-single-n="handleUpdateSingleN"
+          @update-range-start="handleUpdateRangeStart"
+          @update-range-end="handleUpdateRangeEnd"
           @run-simulation="handleStartSimulation"
           @cancel-simulation="cancelSimulation"
           @reset-all="resetAll"

@@ -34,7 +34,7 @@
           <span
             class="font-mono text-xs px-2 py-0.5 rounded bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400"
           >
-            Time: O(n·m) · Space: O(1)
+            Time: O(n*m) * Space: O(1)
           </span>
         </div>
 
@@ -78,7 +78,7 @@
           <span
             class="font-mono text-xs px-2 py-0.5 rounded bg-white dark:bg-zinc-950 border border-blue-600 dark:border-blue-400 text-blue-600 dark:text-blue-400"
           >
-            Time: O(n·m) · Stack: O(log N + n)
+            Time: O(n*m) * Stack: O(log N + n)
           </span>
         </div>
 

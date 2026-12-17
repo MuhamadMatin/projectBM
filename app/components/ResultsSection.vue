@@ -3,7 +3,11 @@ import { computed } from "vue";
 import AlgorithmVisualizer from "~/components/AlgorithmVisualizer.vue";
 import BenchmarkTable from "~/components/BenchmarkTable.vue";
 import RuntimeChart from "~/components/RuntimeChart.vue";
-import type { BenchmarkRow, SampleMatchItem, SimulationConfig } from "~/types/benchmark";
+import type {
+  BenchmarkRow,
+  SampleMatchItem,
+  SimulationConfig,
+} from "~/types/benchmark";
 
 const props = defineProps<{
   config: SimulationConfig;
@@ -258,7 +262,7 @@ function scrollToSimulation(): void {
             <div class="flex items-center gap-2 mb-2">
               <span class="w-1.5 h-1.5 bg-blue-600 dark:bg-blue-400"></span>
               <h4 class="text-sm font-medium text-zinc-900 dark:text-zinc-50">
-                Analisis Kompleksitas O(n · m)
+                Analisis Kompleksitas O(n*m)
               </h4>
             </div>
             <p class="text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed">
