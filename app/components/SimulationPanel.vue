@@ -17,6 +17,8 @@ const props = defineProps<{
   activeMaxN: number;
   activeSinglePresets: number[];
   activeBatchSizes: number[];
+  activeRangeSizes: number[];
+  activeRangeHint: string | null;
   isRunning: boolean;
   progressPercent: number;
   currentRunningN: number;
@@ -34,6 +36,8 @@ const emit = defineEmits<{
   selectScenario: [scenario: BenchmarkScenario];
   selectSizeMode: [mode: InputSizeMode];
   updateSingleN: [value: number];
+  updateRangeStart: [value: number | null];
+  updateRangeEnd: [value: number | null];
   runSimulation: [];
   cancelSimulation: [];
   resetAll: [];
@@ -59,12 +63,12 @@ const scenarioNote = computed(() => {
     return "Best Case: Karakter pertama pola langsung tidak cocok di setiap awal perbandingan (O(n) runtime).";
   }
   if (props.config.scenario === "worst") {
-    return "Worst Case: Karakter identik berulang (AAAA...AAB) memaksa perbandingan penuh m karakter tiap iterasi (O(n · m)).";
+    return "Worst Case: Karakter identik berulang (AAAA...AAB) memaksa perbandingan penuh m karakter tiap iterasi (O(n*m)).";
   }
   return "Average Case: Pola string produk e-commerce nyata dengan distribusi karakter acak alami.";
 });
 
-// Pemetaan persentase progres ke kelas lebar bawaan Tailwind CSS tanpa inline style
+// progerss percent with tailwind
 const progressWidthClass = computed(() => {
   const pct = props.progressPercent;
   if (pct <= 0) return "w-0";
@@ -106,6 +110,25 @@ function handleSingleNInput(event: Event): void {
   const target = event.target as HTMLInputElement;
   const parsed = Number.parseInt(target.value, 10);
   emit("updateSingleN", Number.isNaN(parsed) ? 0 : parsed);
+}
+
+function parseOptionalInt(value: string): number | null {
+  const trimmed = value.trim();
+  if (trimmed.length === 0) {
+    return null;
+  }
+  const parsed = Number.parseInt(trimmed, 10);
+  return Number.isNaN(parsed) ? null : parsed;
+}
+
+function handleRangeStartInput(event: Event): void {
+  const target = event.target as HTMLInputElement;
+  emit("updateRangeStart", parseOptionalInt(target.value));
+}
+
+function handleRangeEndInput(event: Event): void {
+  const target = event.target as HTMLInputElement;
+  emit("updateRangeEnd", parseOptionalInt(target.value));
 }
 </script>
 
@@ -479,10 +502,12 @@ function handleSingleNInput(event: Event): void {
             </span>
           </div>
 
-          <div class="inline-flex bg-zinc-100 dark:bg-zinc-900 p-1 rounded-md">
+          <div
+            class="grid grid-cols-3 md:inline-flex w-full md:w-auto bg-zinc-100 dark:bg-zinc-900 p-1 rounded-md gap-1"
+          >
             <button
               type="button"
-              class="px-3 py-1 font-mono text-xs rounded transition-colors"
+              class="px-2 md:px-3 py-1.5 md:py-1 font-mono text-xs leading-tight rounded text-center transition-colors"
               :class="
                 props.config.sizeMode === 'single'
                   ? 'bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-50 border border-zinc-200 dark:border-zinc-700 font-medium'
@@ -490,11 +515,11 @@ function handleSingleNInput(event: Event): void {
               "
               @click="emit('selectSizeMode', 'single')"
             >
-              Satuan (Single N)
+              Satuan
             </button>
             <button
               type="button"
-              class="px-3 py-1 font-mono text-xs rounded transition-colors"
+              class="px-2 md:px-3 py-1.5 md:py-1 font-mono text-xs leading-tight rounded text-center transition-colors"
               :class="
                 props.config.sizeMode === 'batch'
                   ? 'bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-50 border border-zinc-200 dark:border-zinc-700 font-medium'
@@ -502,7 +527,19 @@ function handleSingleNInput(event: Event): void {
               "
               @click="emit('selectSizeMode', 'batch')"
             >
-              Otomatis Bertahap (Batch)
+              Batch
+            </button>
+            <button
+              type="button"
+              class="px-2 md:px-3 py-1.5 md:py-1 font-mono text-xs leading-tight rounded text-center transition-colors"
+              :class="
+                props.config.sizeMode === 'range'
+                  ? 'bg-white dark:bg-zinc-800 text-zinc-900 dark:text-zinc-50 border border-zinc-200 dark:border-zinc-700 font-medium'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
+              "
+              @click="emit('selectSizeMode', 'range')"
+            >
+              Custom
             </button>
           </div>
         </div>
@@ -548,6 +585,96 @@ function handleSingleNInput(event: Event): void {
           <span class="font-mono text-xs text-zinc-500 dark:text-zinc-400">
             Rentang valid dataset aktif: 1 &le; N &le;
             {{ props.activeMaxN.toLocaleString("id-ID") }}
+          </span>
+        </div>
+
+        <!-- Rentang Custom Panel -->
+        <div
+          v-else-if="props.config.sizeMode === 'range'"
+          class="flex flex-col gap-3"
+        >
+          <div class="flex flex-col md:flex-row md:items-end gap-3">
+            <div class="w-full md:w-48">
+              <label
+                for="range-start-input"
+                class="block font-mono text-xs uppercase text-zinc-500 dark:text-zinc-400 mb-1.5"
+              >
+                N Awal
+              </label>
+              <input
+                id="range-start-input"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                :max="props.activeMaxN"
+                step="1"
+                placeholder="10"
+                :value="props.config.rangeStart ?? ''"
+                class="h-11 w-full px-3 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded font-mono text-sm tabular-nums text-zinc-900 dark:text-zinc-50 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none"
+                @input="handleRangeStartInput"
+              />
+            </div>
+
+            <span
+              class="hidden md:flex items-center justify-center h-11 font-mono text-sm text-zinc-400 dark:text-zinc-500 select-none"
+              aria-hidden="true"
+            >
+              &ndash;
+            </span>
+
+            <div class="w-full md:w-48">
+              <label
+                for="range-end-input"
+                class="block font-mono text-xs uppercase text-zinc-500 dark:text-zinc-400 mb-1.5"
+              >
+                N Akhir
+              </label>
+              <input
+                id="range-end-input"
+                type="number"
+                inputmode="numeric"
+                min="1"
+                :max="props.activeMaxN"
+                step="1"
+                placeholder="1000"
+                :value="props.config.rangeEnd ?? ''"
+                class="h-11 w-full px-3 bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 rounded font-mono text-sm tabular-nums text-zinc-900 dark:text-zinc-50 placeholder:text-zinc-400 dark:placeholder:text-zinc-500 focus:border-zinc-900 dark:focus:border-zinc-100 focus:outline-none"
+                @input="handleRangeEndInput"
+              />
+            </div>
+          </div>
+
+          <span class="font-mono text-xs text-zinc-500 dark:text-zinc-400">
+            Rentang valid dataset aktif: 1 &le; N Awal &lt; N Akhir &le;
+            {{ props.activeMaxN.toLocaleString("id-ID") }} (tiap titik mulai
+            dari data ke-1 / indeks 0).
+          </span>
+
+          <div
+            v-if="props.activeRangeSizes.length > 0"
+            class="flex flex-col gap-2 pt-1"
+          >
+            <span class="font-mono text-xs text-zinc-500 dark:text-zinc-400">
+              Rangkaian titik data N yang akan diuji ({{
+                props.activeRangeSizes.length
+              }}
+              titik):
+            </span>
+            <div class="flex flex-wrap gap-2">
+              <span
+                v-for="size in props.activeRangeSizes"
+                :key="size"
+                class="font-mono text-xs px-3 py-1 rounded bg-white dark:bg-zinc-950 border border-zinc-900 dark:border-zinc-100 text-zinc-900 dark:text-zinc-50 font-medium tabular-nums"
+              >
+                N = {{ size.toLocaleString("id-ID") }}
+              </span>
+            </div>
+          </div>
+          <span
+            v-else-if="props.activeRangeHint"
+            class="font-mono text-xs text-zinc-500 dark:text-zinc-400 pt-1"
+          >
+            {{ props.activeRangeHint }}
           </span>
         </div>
 
